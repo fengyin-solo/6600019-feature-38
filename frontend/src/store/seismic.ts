@@ -113,7 +113,34 @@ export const useSeismicStore = defineStore('seismic', () => {
     return newPicks
   }
 
+  async function loadMockData() {
+    if (isLoading.value) return
+    isLoading.value = true
+    try {
+      await new Promise(resolve => setTimeout(resolve, 50))
+      waveform.value = generateMockWaveform()
+      picks.value = [
+        { id: 'p1', type: 'P', time: 10.2, confidence: 0.92, method: 'STA/LTA' },
+        { id: 'p2', type: 'S', time: 22.5, confidence: 0.88, method: 'STA/LTA' },
+      ]
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function staLtaPickingAsync(): Promise<PhasePick[]> {
+    if (isLoading.value || !waveform.value) return []
+    isLoading.value = true
+    try {
+      await new Promise(resolve => setTimeout(resolve, 50))
+      return staLtaPicking()
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   async function uploadAndAnalyze(file: File) {
+    if (isLoading.value) return
     isLoading.value = true
     try {
       const formData = new FormData()
@@ -125,7 +152,11 @@ export const useSeismicStore = defineStore('seismic', () => {
         picks.value = data.picks || []
       }
     } catch {
-      loadMockData()
+      waveform.value = generateMockWaveform()
+      picks.value = [
+        { id: 'p1', type: 'P', time: 10.2, confidence: 0.92, method: 'STA/LTA' },
+        { id: 'p2', type: 'S', time: 22.5, confidence: 0.88, method: 'STA/LTA' },
+      ]
     } finally {
       isLoading.value = false
     }
@@ -134,6 +165,6 @@ export const useSeismicStore = defineStore('seismic', () => {
   return {
     waveform, picks, selectedStation, staWindow, ltaWindow, threshold,
     isLoading, events, stations,
-    loadMockData, staLtaPicking, uploadAndAnalyze, generateMockWaveform
+    loadMockData, staLtaPicking, staLtaPickingAsync, uploadAndAnalyze, generateMockWaveform
   }
 })

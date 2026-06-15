@@ -5,13 +5,36 @@
       <h1 class="text-lg font-bold text-cyan-400">地震波形 P/S 波分析</h1>
 
       <div>
-        <label class="block bg-cyan-500 text-black text-center py-2 rounded cursor-pointer hover:bg-cyan-400 text-sm font-medium">
-          上传 SAC/miniSEED
-          <input type="file" @change="onUpload" class="hidden" />
+        <label :class="[
+          'block text-center py-2 rounded text-sm font-medium transition-colors',
+          store.isLoading
+            ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+            : 'bg-cyan-500 text-black cursor-pointer hover:bg-cyan-400'
+        ]">
+          <span class="inline-flex items-center gap-2">
+            <svg v-if="store.isLoading" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25" />
+              <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" class="opacity-75" />
+            </svg>
+            {{ store.isLoading ? '处理中...' : '上传 SAC/miniSEED' }}
+          </span>
+          <input type="file" @change="onUpload" :disabled="store.isLoading" class="hidden" />
         </label>
       </div>
-      <button @click="store.loadMockData()" class="bg-gray-800 py-2 rounded text-sm hover:bg-gray-700">
-        加载模拟数据
+      <button
+        @click="store.loadMockData()"
+        :disabled="store.isLoading"
+        :class="[
+          'py-2 rounded text-sm transition-colors flex items-center justify-center gap-2',
+          store.isLoading
+            ? 'bg-gray-700 text-gray-500 cursor-not-allowed'
+            : 'bg-gray-800 hover:bg-gray-700'
+        ]">
+        <svg v-if="store.isLoading" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25" />
+          <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" class="opacity-75" />
+        </svg>
+        {{ store.isLoading ? '加载中...' : '加载模拟数据' }}
       </button>
 
       <!-- STA/LTA Parameters -->
@@ -19,18 +42,51 @@
         <h3 class="text-cyan-300 font-bold text-sm">STA/LTA 参数</h3>
         <div>
           <label class="text-gray-400 text-xs">STA 窗口: {{ store.staWindow.toFixed(1) }}s</label>
-          <input type="range" v-model.number="store.staWindow" min="0.5" max="5" step="0.1" class="w-full" />
+          <input
+            type="range"
+            v-model.number="store.staWindow"
+            min="0.5" max="5" step="0.1"
+            class="w-full"
+            :disabled="store.isLoading"
+            :class="store.isLoading ? 'opacity-50 cursor-not-allowed' : ''"
+          />
         </div>
         <div>
           <label class="text-gray-400 text-xs">LTA 窗口: {{ store.ltaWindow.toFixed(1) }}s</label>
-          <input type="range" v-model.number="store.ltaWindow" min="5" max="30" step="0.5" class="w-full" />
+          <input
+            type="range"
+            v-model.number="store.ltaWindow"
+            min="5" max="30" step="0.5"
+            class="w-full"
+            :disabled="store.isLoading"
+            :class="store.isLoading ? 'opacity-50 cursor-not-allowed' : ''"
+          />
         </div>
         <div>
           <label class="text-gray-400 text-xs">触发阈值: {{ store.threshold.toFixed(1) }}</label>
-          <input type="range" v-model.number="store.threshold" min="1" max="10" step="0.5" class="w-full" />
+          <input
+            type="range"
+            v-model.number="store.threshold"
+            min="1" max="10" step="0.5"
+            class="w-full"
+            :disabled="store.isLoading"
+            :class="store.isLoading ? 'opacity-50 cursor-not-allowed' : ''"
+          />
         </div>
-        <button @click="runPick" class="w-full bg-cyan-600 py-2 rounded text-sm hover:bg-cyan-500">
-          运行自动拾取
+        <button
+          @click="runPick"
+          :disabled="store.isLoading || !store.waveform"
+          :class="[
+            'w-full py-2 rounded text-sm transition-colors flex items-center justify-center gap-2',
+            store.isLoading || !store.waveform
+              ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+              : 'bg-cyan-600 hover:bg-cyan-500'
+          ]">
+          <svg v-if="store.isLoading" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25" />
+            <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" class="opacity-75" />
+          </svg>
+          {{ !store.waveform ? '请先加载数据' : store.isLoading ? '拾取中...' : '运行自动拾取' }}
         </button>
       </div>
 
@@ -87,7 +143,8 @@ function onUpload(e: Event) {
   if (file) store.uploadAndAnalyze(file)
 }
 
-function runPick() {
-  store.picks = store.staLtaPicking()
+async function runPick() {
+  const result = await store.staLtaPickingAsync()
+  if (result.length) store.picks = result
 }
 </script>
